@@ -1,0 +1,9 @@
+pillow
+httpx
+pytesseract
+arabic-reshaper
+python-bidi
+pytest
+fastapi
+uvicorn[standard]
+python-multipart

@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+tests/
+test_documents/
+.git/
+.gitignore
+README.md
+*.tar.gz

@@ -1,0 +1,27 @@
+{
+  "id": "DOS-6",
+  "description": "Rejet fraude — CV revendique Master, diplôme réel = Licence",
+  "attendu": "REJETE_FRAUDE",
+  "saisie_formulaire": {
+    "nom": "ALAOUI",
+    "prenom": "Hassan",
+    "cin": "EE118075",
+    "date_naissance": "1993-01-14",
+    "diplome": "Master",
+    "specialite": "Génie Informatique",
+    "annee_obtention": "2018"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-6/cin_recto.png",
+    "cin_verso": "test_documents/DOS-6/cin_verso.png",
+    "diplome": "test_documents/DOS-6/diplome.png",
+    "cv": "test_documents/DOS-6/cv.png"
+  }
+}

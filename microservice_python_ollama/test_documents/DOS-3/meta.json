@@ -1,0 +1,27 @@
+{
+  "id": "DOS-3",
+  "description": "Anomalie majeure — nom du diplôme différent du nom CIN",
+  "attendu": "A_VERIFIER_MAJEUR",
+  "saisie_formulaire": {
+    "nom": "SAIDI",
+    "prenom": "Leila",
+    "cin": "BE330945",
+    "date_naissance": "1992-07-19",
+    "diplome": "Master",
+    "specialite": "Génie Informatique",
+    "annee_obtention": "2019"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-3/cin_recto.png",
+    "cin_verso": "test_documents/DOS-3/cin_verso.png",
+    "diplome": "test_documents/DOS-3/diplome.png",
+    "cv": "test_documents/DOS-3/cv.png"
+  }
+}

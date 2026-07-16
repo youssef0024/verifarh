@@ -1,0 +1,27 @@
+{
+  "id": "DOS-5",
+  "description": "Rejet — spécialité Marketing non conforme au poste IT",
+  "attendu": "REJETE_SPECIALITE",
+  "saisie_formulaire": {
+    "nom": "TOURE",
+    "prenom": "Ibrahim",
+    "cin": "DF205618",
+    "date_naissance": "1998-09-30",
+    "diplome": "Master",
+    "specialite": "Marketing et Communication",
+    "annee_obtention": "2022"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-5/cin_recto.png",
+    "cin_verso": "test_documents/DOS-5/cin_verso.png",
+    "diplome": "test_documents/DOS-5/diplome.png",
+    "cv": "test_documents/DOS-5/cv.png"
+  }
+}

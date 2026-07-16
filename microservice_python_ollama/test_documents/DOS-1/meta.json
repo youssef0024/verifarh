@@ -1,0 +1,27 @@
+{
+  "id": "DOS-1",
+  "description": "Dossier conforme — tout est cohérent et adapté au poste",
+  "attendu": "VALIDE",
+  "saisie_formulaire": {
+    "nom": "EL AMRANI",
+    "prenom": "Yasmine",
+    "cin": "BK449213",
+    "date_naissance": "1996-04-12",
+    "diplome": "Diplôme d'Ingénieur d'État",
+    "specialite": "Génie Informatique",
+    "annee_obtention": "2023"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-1/cin_recto.png",
+    "cin_verso": "test_documents/DOS-1/cin_verso.png",
+    "diplome": "test_documents/DOS-1/diplome.png",
+    "cv": "test_documents/DOS-1/cv.png"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "DOS-4",
+  "description": "Rejet — diplôme Bac+3 alors que le poste requiert Bac+5 (candidat honnête)",
+  "attendu": "REJETE_NIVEAU",
+  "saisie_formulaire": {
+    "nom": "DUPONT",
+    "prenom": "Jean",
+    "cin": "CX772107",
+    "date_naissance": "1990-02-28",
+    "diplome": "Licence Fondamentale",
+    "specialite": "Génie Informatique",
+    "annee_obtention": "2015"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-4/cin_recto.png",
+    "cin_verso": "test_documents/DOS-4/cin_verso.png",
+    "diplome": "test_documents/DOS-4/diplome.png",
+    "cv": "test_documents/DOS-4/cv.png"
+  }
+}

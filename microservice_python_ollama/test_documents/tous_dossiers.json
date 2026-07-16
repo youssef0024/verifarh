@@ -1,0 +1,164 @@
+[
+  {
+    "id": "DOS-1",
+    "description": "Dossier conforme — tout est cohérent et adapté au poste",
+    "attendu": "VALIDE",
+    "saisie_formulaire": {
+      "nom": "EL AMRANI",
+      "prenom": "Yasmine",
+      "cin": "BK449213",
+      "date_naissance": "1996-04-12",
+      "diplome": "Diplôme d'Ingénieur d'État",
+      "specialite": "Génie Informatique",
+      "annee_obtention": "2023"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-1/cin_recto.png",
+      "cin_verso": "test_documents/DOS-1/cin_verso.png",
+      "diplome": "test_documents/DOS-1/diplome.png",
+      "cv": "test_documents/DOS-1/cv.png"
+    }
+  },
+  {
+    "id": "DOS-2",
+    "description": "Alerte mineure — faute de frappe sur le prénom dans le CV",
+    "attendu": "A_VERIFIER_MINEUR",
+    "saisie_formulaire": {
+      "nom": "HADDAD",
+      "prenom": "Youssef",
+      "cin": "AB556234",
+      "date_naissance": "1994-06-05",
+      "diplome": "Diplôme d'Ingénieur d'État",
+      "specialite": "Génie Informatique",
+      "annee_obtention": "2021"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-2/cin_recto.png",
+      "cin_verso": "test_documents/DOS-2/cin_verso.png",
+      "diplome": "test_documents/DOS-2/diplome.png",
+      "cv": "test_documents/DOS-2/cv.png"
+    }
+  },
+  {
+    "id": "DOS-3",
+    "description": "Anomalie majeure — nom du diplôme différent du nom CIN",
+    "attendu": "A_VERIFIER_MAJEUR",
+    "saisie_formulaire": {
+      "nom": "SAIDI",
+      "prenom": "Leila",
+      "cin": "BE330945",
+      "date_naissance": "1992-07-19",
+      "diplome": "Master",
+      "specialite": "Génie Informatique",
+      "annee_obtention": "2019"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-3/cin_recto.png",
+      "cin_verso": "test_documents/DOS-3/cin_verso.png",
+      "diplome": "test_documents/DOS-3/diplome.png",
+      "cv": "test_documents/DOS-3/cv.png"
+    }
+  },
+  {
+    "id": "DOS-4",
+    "description": "Rejet — diplôme Bac+3 alors que le poste requiert Bac+5 (candidat honnête)",
+    "attendu": "REJETE_NIVEAU",
+    "saisie_formulaire": {
+      "nom": "DUPONT",
+      "prenom": "Jean",
+      "cin": "CX772107",
+      "date_naissance": "1990-02-28",
+      "diplome": "Licence Fondamentale",
+      "specialite": "Génie Informatique",
+      "annee_obtention": "2015"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-4/cin_recto.png",
+      "cin_verso": "test_documents/DOS-4/cin_verso.png",
+      "diplome": "test_documents/DOS-4/diplome.png",
+      "cv": "test_documents/DOS-4/cv.png"
+    }
+  },
+  {
+    "id": "DOS-5",
+    "description": "Rejet — spécialité Marketing non conforme au poste IT",
+    "attendu": "REJETE_SPECIALITE",
+    "saisie_formulaire": {
+      "nom": "TOURE",
+      "prenom": "Ibrahim",
+      "cin": "DF205618",
+      "date_naissance": "1998-09-30",
+      "diplome": "Master",
+      "specialite": "Marketing et Communication",
+      "annee_obtention": "2022"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-5/cin_recto.png",
+      "cin_verso": "test_documents/DOS-5/cin_verso.png",
+      "diplome": "test_documents/DOS-5/diplome.png",
+      "cv": "test_documents/DOS-5/cv.png"
+    }
+  },
+  {
+    "id": "DOS-6",
+    "description": "Rejet fraude — CV revendique Master, diplôme réel = Licence",
+    "attendu": "REJETE_FRAUDE",
+    "saisie_formulaire": {
+      "nom": "ALAOUI",
+      "prenom": "Hassan",
+      "cin": "EE118075",
+      "date_naissance": "1993-01-14",
+      "diplome": "Master",
+      "specialite": "Génie Informatique",
+      "annee_obtention": "2018"
+    },
+    "poste": {
+      "titre": "Ingénieur Développement IT",
+      "niveau_requis": "BAC+5",
+      "specialites_acceptees": [
+        "informatique"
+      ]
+    },
+    "documents": {
+      "cin_recto": "test_documents/DOS-6/cin_recto.png",
+      "cin_verso": "test_documents/DOS-6/cin_verso.png",
+      "diplome": "test_documents/DOS-6/diplome.png",
+      "cv": "test_documents/DOS-6/cv.png"
+    }
+  }
+]

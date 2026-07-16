@@ -1,0 +1,57 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# VerifaRH — Service OCR + NLP + Chatbot
+#
+# OPTION B : Ollama tourne sur l'HÔTE (installé par le client).
+# Le conteneur l'appelle via host.docker.internal:11434.
+#
+# Pour basculer vers l'option A (Ollama conteneurisé) plus tard, il suffira
+# de changer OLLAMA_URL — aucune modification du code Python.
+#
+# PRÉREQUIS AVANT "docker compose up" :
+#   1. Ollama doit tourner sur l'hôte et écouter sur TOUTES les interfaces :
+#        sudo systemctl edit ollama
+#        → ajouter : [Service]
+#                     Environment="OLLAMA_HOST=0.0.0.0:11434"
+#        sudo systemctl daemon-reload && sudo systemctl restart ollama
+#   2. Le modèle doit être déjà téléchargé :
+#        ollama pull qwen2.5:7b
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+  ocr-nlp-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: verifarh-ocr-nlp
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"          # Docker Desktop mappe vers Windows → Swagger accessible
+
+    environment:
+      OLLAMA_URL: "http://host.docker.internal:11434/api/generate"
+      OLLAMA_MODEL: "qwen2.5:7b"
+      OLLAMA_TIMEOUT: "90.0"
+      DOCUMENTS_DIR: "/data/documents"
+
+    extra_hosts:
+      # Permet au conteneur de joindre l'hôte (nécessaire sous Linux natif ;
+      # sans effet négatif sous Docker Desktop qui le gère déjà)
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      # Volume partagé : Spring y écrira les documents, ce service les lira
+      - documents:/data/documents
+      # Bind mount des dossiers de test (pratique en développement)
+      - ./test_documents:/app/test_documents:ro
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  documents:
+    name: verifarh_documents

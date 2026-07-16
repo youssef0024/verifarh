@@ -1,0 +1,27 @@
+{
+  "id": "DOS-2",
+  "description": "Alerte mineure — faute de frappe sur le prénom dans le CV",
+  "attendu": "A_VERIFIER_MINEUR",
+  "saisie_formulaire": {
+    "nom": "HADDAD",
+    "prenom": "Youssef",
+    "cin": "AB556234",
+    "date_naissance": "1994-06-05",
+    "diplome": "Diplôme d'Ingénieur d'État",
+    "specialite": "Génie Informatique",
+    "annee_obtention": "2021"
+  },
+  "poste": {
+    "titre": "Ingénieur Développement IT",
+    "niveau_requis": "BAC+5",
+    "specialites_acceptees": [
+      "informatique"
+    ]
+  },
+  "documents": {
+    "cin_recto": "test_documents/DOS-2/cin_recto.png",
+    "cin_verso": "test_documents/DOS-2/cin_verso.png",
+    "diplome": "test_documents/DOS-2/diplome.png",
+    "cv": "test_documents/DOS-2/cv.png"
+  }
+}
