@@ -9,6 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -34,16 +35,25 @@ public class DocumentStorageServiceImpl implements DocumentStorageService {
     @Override
     public Document sauvegarder(String candidatureId, Document.Type type, MultipartFile fichier) {
         try {
+            return sauvegarder(candidatureId, type, fichier.getBytes(), fichier.getOriginalFilename());
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossible de lire le fichier envoye", e);
+        }
+    }
+
+    @Override
+    public Document sauvegarder(String candidatureId, Document.Type type, byte[] contenu, String nomFichierOriginal) {
+        try {
             Path dossierCandidature = racineStockage.resolve(candidatureId);
             Files.createDirectories(dossierCandidature);
 
-            String nomFichier = type.name().toLowerCase() + extensionDe(fichier);
+            String nomFichier = type.name().toLowerCase() + extensionDe(nomFichierOriginal);
             Path cheminComplet = dossierCandidature.resolve(nomFichier);
 
             // Ecrit le fichier ET calcule le checksum EN MEME TEMPS, en lisant
             // le flux une seule fois - evite de lire le fichier deux fois
             // (une fois pour l'ecriture, une fois pour le hash).
-            String checksum = ecrireEtHacher(fichier.getInputStream(), cheminComplet);
+            String checksum = ecrireEtHacher(new ByteArrayInputStream(contenu), cheminComplet);
 
             // Chemin RELATIF stocke en base - jamais le chemin absolu du
             // systeme de fichiers, pour rester portable entre environnements.
@@ -69,8 +79,16 @@ public class DocumentStorageServiceImpl implements DocumentStorageService {
         return new FileSystemResource(chemin);
     }
 
-    private String extensionDe(MultipartFile fichier) {
-        String nomOriginal = fichier.getOriginalFilename();
+    @Override
+    public void supprimer(Document document) {
+        try {
+            Files.deleteIfExists(racineStockage.resolve(document.getChemin()));
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossible de supprimer l'ancien document sur le volume partage", e);
+        }
+    }
+
+    private String extensionDe(String nomOriginal) {
         if (nomOriginal != null && nomOriginal.contains(".")) {
             return nomOriginal.substring(nomOriginal.lastIndexOf('.'));
         }

@@ -1,8 +1,10 @@
 package ma.verifarh.service;
 
+import ma.verifarh.dto.ForgotPasswordRequestDto;
 import ma.verifarh.dto.LoginRequestDto;
 import ma.verifarh.dto.LoginResponseDto;
 import ma.verifarh.dto.RegisterRequestDto;
+import ma.verifarh.dto.ResetPasswordRequestDto;
 
 public interface AuthService {
 
@@ -25,4 +27,18 @@ public interface AuthService {
 
     /** Revoque la session courante : blackliste l'access token + invalide le refresh token. */
     void deconnexion(String accessToken, String refreshTokenBrut);
+
+    /**
+     * Demande l'envoi d'un code de reinitialisation (8 chiffres, 2 minutes de
+     * validite). Ne leve JAMAIS d'exception si le CIN est inconnu - la reponse
+     * cote controller reste generique dans tous les cas, pour ne jamais
+     * reveler si un compte existe (meme principe que login()).
+     */
+    void demanderReinitialisationMotDePasse(ForgotPasswordRequestDto dto);
+
+    /**
+     * Verifie le code fourni et, s'il est valide, remplace le mot de passe.
+     * Toutes les sessions actives (refresh tokens) sont revoquees.
+     */
+    void reinitialiserMotDePasse(ResetPasswordRequestDto dto);
 }

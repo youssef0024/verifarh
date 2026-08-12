@@ -7,6 +7,7 @@ import type { Candidature, Stats, StatutCandidature } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { AppShell } from "@/components/layout/AppShell";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 const ONGLETS: { label: string; statuts: StatutCandidature[] | null }[] = [
   { label: "Toutes", statuts: null },
@@ -16,6 +17,7 @@ const ONGLETS: { label: string; statuts: StatutCandidature[] | null }[] = [
 ];
 
 export default function BackOfficePage() {
+  useRequireAuth();
   const [ongletActif, setOngletActif] = useState(0);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);

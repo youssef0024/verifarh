@@ -38,6 +38,14 @@ let utilisateurCourant: User = {
 };
 let postes: Poste[] = [...mockPostes];
 
+// Etat du mock "mot de passe oublie" - un seul code actif a la fois, comme cote backend.
+let resetCin: string | null = null;
+let resetCode: string | null = null;
+let resetExpiresAt = 0;
+let resetAttempts = 0;
+const RESET_CODE_VALIDITE_MS = 120_000;
+const RESET_TENTATIVES_MAX = 5;
+
 // Image de substitution neutre (SVG encode en data URI) - evite d'avoir a
 // livrer de vrais fichiers binaires dans le mock, tout en restant affichable
 // par un <img>.
@@ -86,6 +94,31 @@ export class MockApiClient implements ApiClient {
     // voir commentaire sur `candidatures` plus haut) - toujours deconnecte.
     await delai(150);
     return null;
+  }
+
+  async demanderReinitialisation(cin: string): Promise<void> {
+    await delai();
+    resetCin = cin;
+    resetCode = String(Math.floor(Math.random() * 100_000_000)).padStart(8, "0");
+    resetExpiresAt = Date.now() + RESET_CODE_VALIDITE_MS;
+    resetAttempts = 0;
+    // eslint-disable-next-line no-console
+    console.info(`[mock] Code de reinitialisation pour ${cin} : ${resetCode}`);
+  }
+
+  async reinitialiserMotDePasse(cin: string, code: string, _nouveauMotDePasse: string): Promise<void> {
+    await delai();
+    const codeValide =
+      resetCin === cin &&
+      resetCode !== null &&
+      Date.now() < resetExpiresAt &&
+      resetAttempts < RESET_TENTATIVES_MAX;
+
+    if (!codeValide || code !== resetCode) {
+      resetAttempts += 1;
+      throw new Error("Code invalide ou expire");
+    }
+    resetCode = null;
   }
 
   async listerPostesOuverts(): Promise<Poste[]> {

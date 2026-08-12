@@ -144,6 +144,20 @@ export class RealApiClient implements ApiClient {
     return data;
   }
 
+  async demanderReinitialisation(cin: string): Promise<void> {
+    await this.requete<void>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ cin }),
+    });
+  }
+
+  async reinitialiserMotDePasse(cin: string, code: string, nouveauMotDePasse: string): Promise<void> {
+    await this.requete<void>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ cin, code, nouveauMotDePasse }),
+    });
+  }
+
   async listerPostesOuverts(): Promise<Poste[]> {
     return this.requete<Poste[]>("/api/postes");
   }

@@ -17,8 +17,10 @@ import ma.verifarh.repository.UserRepository;
 import ma.verifarh.service.CandidatureService;
 import ma.verifarh.service.DocumentStorageService;
 import ma.verifarh.service.FastApiClient;
+import ma.verifarh.service.PdfConversionService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +44,7 @@ public class CandidatureServiceImpl implements CandidatureService {
     private final PosteRepository posteRepository;
     private final UserRepository userRepository;
     private final DocumentStorageService documentStorageService;
+    private final PdfConversionService pdfConversionService;
     private final FastApiClient fastApiClient;
     private final ObjectMapper objectMapper;
 
@@ -50,6 +53,7 @@ public class CandidatureServiceImpl implements CandidatureService {
                                    PosteRepository posteRepository,
                                    UserRepository userRepository,
                                    DocumentStorageService documentStorageService,
+                                   PdfConversionService pdfConversionService,
                                    FastApiClient fastApiClient,
                                    ObjectMapper objectMapper) {
         this.candidatureRepository = candidatureRepository;
@@ -57,6 +61,7 @@ public class CandidatureServiceImpl implements CandidatureService {
         this.posteRepository = posteRepository;
         this.userRepository = userRepository;
         this.documentStorageService = documentStorageService;
+        this.pdfConversionService = pdfConversionService;
         this.fastApiClient = fastApiClient;
         this.objectMapper = objectMapper;
     }
@@ -133,11 +138,67 @@ public class CandidatureServiceImpl implements CandidatureService {
         verifierAcces(candidature, userId, false);
 
         Document.Type type = Document.Type.valueOf(typeDocument);
-        Document document = documentStorageService.sauvegarder(candidatureId, type, fichier);
-        document.setCandidature(candidature);
-        documentRepository.save(document);
 
-        List<Document> documentsExistants = documentRepository.findByCandidatureId(candidatureId);
+        if (MediaType.APPLICATION_PDF_VALUE.equals(fichier.getContentType())) {
+            traiterUploadPdf(candidature, type, fichier);
+        } else {
+            remplacerDocument(candidature, type, documentStorageService.sauvegarder(candidatureId, type, fichier));
+        }
+
+        declencherTraitementSiComplet(candidature);
+    }
+
+    /**
+     * Un candidat peut deposer sa CIN en 2 pages (recto-verso, ordre non
+     * garanti selon comment il scanne) ou en 1 seule page combinant les deux
+     * faces. La robustesse a l'ORDRE des pages est geree cote microservice
+     * Python (extraction par reconnaissance de libelle, jamais par position -
+     * voir extractors/cin_extractor.py) : ici, on se contente d'affecter les
+     * pages aux slots de stockage sans tenter de deviner laquelle est
+     * "vraiment" le recto.
+     */
+    private void traiterUploadPdf(Candidature candidature, Document.Type typeSlot, MultipartFile fichierPdf) {
+        List<byte[]> pages = pdfConversionService.convertirEnImages(fichierPdf);
+        String candidatureId = candidature.getId();
+
+        if (typeSlot != Document.Type.CIN_RECTO) {
+            // DIPLOME, CV : seule la premiere page est exploitee.
+            Document document = documentStorageService.sauvegarder(candidatureId, typeSlot, pages.get(0), "page.png");
+            remplacerDocument(candidature, typeSlot, document);
+            return;
+        }
+
+        if (pages.size() >= 2) {
+            Document recto = documentStorageService.sauvegarder(candidatureId, Document.Type.CIN_RECTO, pages.get(0), "page1.png");
+            Document verso = documentStorageService.sauvegarder(candidatureId, Document.Type.CIN_VERSO, pages.get(1), "page2.png");
+            remplacerDocument(candidature, Document.Type.CIN_RECTO, recto);
+            remplacerDocument(candidature, Document.Type.CIN_VERSO, verso);
+        } else {
+            // PDF a une seule page combinant les deux faces : la meme image
+            // est enregistree comme recto ET comme verso (2 entites Document
+            // distinctes, contenu identique) - le microservice fusionne de
+            // toute facon le texte OCR des deux avant d'en extraire les champs.
+            byte[] pageUnique = pages.get(0);
+            Document recto = documentStorageService.sauvegarder(candidatureId, Document.Type.CIN_RECTO, pageUnique, "page1.png");
+            Document verso = documentStorageService.sauvegarder(candidatureId, Document.Type.CIN_VERSO, pageUnique, "page1.png");
+            remplacerDocument(candidature, Document.Type.CIN_RECTO, recto);
+            remplacerDocument(candidature, Document.Type.CIN_VERSO, verso);
+        }
+    }
+
+    /** Enregistre un document, en supprimant d'abord un eventuel document existant du meme type (redepot). */
+    private void remplacerDocument(Candidature candidature, Document.Type type, Document nouveauDocument) {
+        documentRepository.findByCandidatureIdAndType(candidature.getId(), type).forEach(existant -> {
+            documentStorageService.supprimer(existant);
+            documentRepository.delete(existant);
+        });
+        nouveauDocument.setCandidature(candidature);
+        documentRepository.save(nouveauDocument);
+    }
+
+    /** Bascule en EN_TRAITEMENT et declenche le pipeline OCR/LLM des que les 4 documents requis sont presents. */
+    private void declencherTraitementSiComplet(Candidature candidature) {
+        List<Document> documentsExistants = documentRepository.findByCandidatureId(candidature.getId());
         boolean complet = TYPES_REQUIS.stream()
                 .allMatch(t -> documentsExistants.stream().anyMatch(d -> d.getType() == t));
 
@@ -146,7 +207,7 @@ public class CandidatureServiceImpl implements CandidatureService {
             candidatureRepository.save(candidature);
             // Appel ASYNCHRONE - la methode retourne immediatement, le
             // traitement reel (~15s) se passe sur un thread separe.
-            fastApiClient.lancerTraitement(candidatureId);
+            fastApiClient.lancerTraitement(candidature.getId());
         }
     }
 

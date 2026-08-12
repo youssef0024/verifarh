@@ -8,13 +8,21 @@ import type { Candidature, TypeDocument } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { DocumentUploadSlot } from "@/components/features/DocumentUploadSlot";
 import { DocumentViewer } from "@/components/features/DocumentViewer";
+import { CinDocumentCard } from "@/components/features/CinDocumentCard";
 import { DecisionDetail } from "@/components/features/DecisionDetail";
 import { Card } from "@/components/ui/Card";
 import { AppShell } from "@/components/layout/AppShell";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
-const TYPES: TypeDocument[] = ["CIN_RECTO", "CIN_VERSO", "DIPLOME", "CV"];
+// 3 champs cote candidat (CIN, DIPLOME, CV) - pas 4 : la CIN est deposee en
+// UN seul PDF (1 ou 2 pages, recto/verso dans n'importe quel ordre), que le
+// backend scinde lui-meme en 2 documents (CIN_RECTO + CIN_VERSO, toujours
+// crees ensemble - voir CandidatureServiceImpl.traiterUploadPdf). Le champ
+// "CIN" envoie donc systematiquement type=CIN_RECTO a l'upload.
+const AUTRES_CHAMPS: TypeDocument[] = ["DIPLOME", "CV"];
 
 export default function CandidatureDetailPage() {
+  useRequireAuth();
   const { id } = useParams<{ id: string }>();
   const [candidature, setCandidature] = useState<Candidature | null>(null);
 
@@ -73,8 +81,18 @@ export default function CandidatureDetailPage() {
         )}
 
         <p className="mb-3 text-sm font-medium text-white">Documents</p>
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {TYPES.map((type) => {
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {documentsParType.CIN_RECTO && documentsParType.CIN_VERSO ? (
+            <CinDocumentCard rectoId={documentsParType.CIN_RECTO.id} versoId={documentsParType.CIN_VERSO.id} />
+          ) : (
+            <DocumentUploadSlot
+              type="CIN_RECTO"
+              label="CIN"
+              accept="application/pdf"
+              onUpload={(fichier) => gererUpload("CIN_RECTO", fichier)}
+            />
+          )}
+          {AUTRES_CHAMPS.map((type) => {
             const document = documentsParType[type];
             return document ? (
               <DocumentViewer key={type} documentId={document.id} type={type} />

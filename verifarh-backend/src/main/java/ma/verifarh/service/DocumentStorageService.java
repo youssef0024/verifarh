@@ -18,6 +18,18 @@ public interface DocumentStorageService {
      */
     Document sauvegarder(String candidatureId, Document.Type type, MultipartFile fichier);
 
+    /**
+     * Variante bas niveau utilisee quand le contenu ne provient pas
+     * directement d'un MultipartFile (ex : une page rasterisee depuis un
+     * PDF par PdfConversionService) - meme logique d'ecriture/hachage,
+     * une seule implementation partagee par les deux methodes (DRY).
+     * @return l'entite Document creee (pas encore persistee en base)
+     */
+    Document sauvegarder(String candidatureId, Document.Type type, byte[] contenu, String nomFichierOriginal);
+
     /** Lit un document depuis le volume pour le servir en streaming au client autorise. */
     Resource lire(Document document);
+
+    /** Supprime le fichier physique d'un document du volume (redepot du meme type). */
+    void supprimer(Document document);
 }

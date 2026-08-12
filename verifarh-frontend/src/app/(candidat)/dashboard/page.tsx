@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { apiClient } from "@/lib/api";
 import type { Candidature, Poste } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { CandidatureCard } from "@/components/features/CandidatureCard";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { AppShell } from "@/components/layout/AppShell";
 
 export default function DashboardPage() {
+  useRequireAuth();
   const { user } = useAuth();
   const [postes, setPostes] = useState<Poste[]>([]);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);

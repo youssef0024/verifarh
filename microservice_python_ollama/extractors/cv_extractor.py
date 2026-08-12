@@ -20,7 +20,7 @@ Clés (minuscules) :
     "Licence" → "BAC+3"
     "Master" → "BAC+5"
     "Ingénieur" ou "Ingénieur d'État" → "BAC+5_ING"
-    "Doctorat" → "BAC+8"
+    "Doctorat" → "BAC+8 " 
     N'INVENTE JAMAIS un niveau non écrit. "Ingénieur" = BAC+5_ING, jamais BAC+8.
 - specialite_declaree : informatique, marketing, genie_civil, gestion
 - etablissement_declare, annee_declaree (4 chiffres)

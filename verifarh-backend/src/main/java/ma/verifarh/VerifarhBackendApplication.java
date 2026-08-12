@@ -3,6 +3,7 @@ package ma.verifarh;
 import ma.verifarh.config.DocumentsProperties;
 import ma.verifarh.config.FastApiProperties;
 import ma.verifarh.config.JwtProperties;
+import ma.verifarh.config.MailProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,7 +22,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @SpringBootApplication
 @EnableAsync
 @EnableRetry
-@EnableConfigurationProperties({JwtProperties.class, FastApiProperties.class, DocumentsProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, FastApiProperties.class, DocumentsProperties.class, MailProperties.class})
 public class VerifarhBackendApplication {
     public static void main(String[] args) {
         SpringApplication.run(VerifarhBackendApplication.class, args);

@@ -1,5 +1,6 @@
 """dossier_processor.py — Orchestrateur du pipeline complet (SOLID : Dependency Injection)."""
 
+import re
 import time
 from ocr.ocr_service import OcrService
 from extractors.cin_extractor import CinExtractor
@@ -22,13 +23,13 @@ class DossierProcessor:
 
     def __init__(self, ocr=None, cin_ext=None, diplome_ext=None, cv_ext=None,
                  id_eval=None, conf_eval=None, decl_eval=None,
-                 engine=None, justif=None):
+                 engine=None, justif=None, arabe_cin_ext=None, arabe_dip_ext=None):
         self.ocr = ocr or OcrService()
         self.cin_ext = cin_ext or CinExtractor()
         self.diplome_ext = diplome_ext or DiplomeExtractor()
         self.cv_ext = cv_ext or CvExtractor()
-        self.arabe_cin_ext = ArabicExtractor(type_doc="carte d'identité")
-        self.arabe_dip_ext = ArabicExtractor(type_doc="diplôme")
+        self.arabe_cin_ext = arabe_cin_ext or ArabicExtractor(type_doc="carte d'identité")
+        self.arabe_dip_ext = arabe_dip_ext or ArabicExtractor(type_doc="diplôme")
         self.id_eval = id_eval or IdentityEvaluator()
         self.conf_eval = conf_eval or ConformityEvaluator()
         self.decl_eval = decl_eval or DeclarativeEvaluator()
@@ -46,8 +47,18 @@ class DossierProcessor:
         docs, saisie, poste = meta["documents"], meta["saisie_formulaire"], meta["poste"]
 
         # ── [1] OCR ──────────────────────────────────────────────────────────
+        # Un candidat peut deposer sa CIN recto-puis-verso, verso-puis-recto
+        # (ordre non garanti selon comment il scanne), ou meme les deux faces
+        # combinees sur une seule image/page - voir CandidatureServiceImpl
+        # cote Spring. Plutot que de deviner quelle image est "vraiment" le
+        # recto, on OCRise LES DEUX et on fusionne le texte : l'extraction
+        # (etape [2]) cherche chaque champ par libelle dans ce corpus commun,
+        # jamais par position. La robustesse a l'ordre est donc geree ICI,
+        # une seule fois, plutot que reportee sur l'utilisateur.
         print("\n[1] OCR bilingue (fra+ara)...")
-        txt_cin = self.ocr.lire(docs["cin_recto"], couper_mrz=True)
+        txt_cin_recto = self.ocr.lire(docs["cin_recto"], couper_mrz=True)
+        txt_cin_verso = self.ocr.lire(docs["cin_verso"]) if docs.get("cin_verso") else ""
+        txt_cin = self._fusionner_ocr_cin(txt_cin_recto, txt_cin_verso)
         txt_dip = self.ocr.lire(docs["diplome"])
         txt_cv  = self.ocr.lire(docs["cv"])
         self._afficher_arabe_ocr(txt_cin, txt_dip)
@@ -124,6 +135,27 @@ class DossierProcessor:
         print(f"    Justif. LLM : {afficher_arabe(justif_llm)}")
         print(f"    ⏱  Durée     : {duree} s")
         return resultat
+
+    @staticmethod
+    def _fusionner_ocr_cin(txt_recto: str, txt_verso: str) -> str:
+        """
+        Fusionne le texte OCR des deux faces de la CIN en un seul corpus.
+
+        Defense en profondeur pour la ligne MRZ : ocr.lire(couper_mrz=True)
+        rogne deja les derniers pixels de l'image DESIGNEE comme recto avant
+        l'OCR, mais si l'ordre reel des pages est inverse (la face qui
+        contient effectivement la MRZ a ete deposee comme "verso"), cette
+        decoupe pixel ne la couvre plus. On filtre donc EN PLUS, au niveau du
+        texte fusionne, toute ligne ressemblant a une ligne MRZ (motif
+        "IDMAR..." ou suite de "<<<") quelle que soit l'image d'origine -
+        ce filtrage ne depend jamais de la position, seulement du contenu.
+        """
+        corpus = "\n".join(t for t in (txt_recto, txt_verso) if t)
+        lignes_utiles = [
+            ligne for ligne in corpus.split("\n")
+            if not re.search(r"<<|^\s*IDMAR", ligne)
+        ]
+        return "\n".join(lignes_utiles)
 
     def _afficher_arabe_ocr(self, txt_cin, txt_dip):
         ar_cin = extraire_mots_arabes(txt_cin)

@@ -1,19 +1,27 @@
 package ma.verifarh.service.impl;
 
 import ma.verifarh.config.JwtProperties;
+import ma.verifarh.config.MailProperties;
+import ma.verifarh.dto.ForgotPasswordRequestDto;
 import ma.verifarh.dto.LoginRequestDto;
 import ma.verifarh.dto.LoginResponseDto;
 import ma.verifarh.dto.RegisterRequestDto;
+import ma.verifarh.dto.ResetPasswordRequestDto;
 import ma.verifarh.dto.UserDto;
+import ma.verifarh.entity.PasswordResetToken;
 import ma.verifarh.entity.RefreshToken;
 import ma.verifarh.entity.User;
 import ma.verifarh.exception.AuthenticationFailedException;
 import ma.verifarh.exception.ConflictException;
+import ma.verifarh.repository.PasswordResetTokenRepository;
 import ma.verifarh.repository.RefreshTokenRepository;
 import ma.verifarh.repository.UserRepository;
 import ma.verifarh.service.AuthService;
+import ma.verifarh.service.EmailService;
 import ma.verifarh.service.JwtService;
 import ma.verifarh.service.TokenBlacklistService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +30,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Optional;
 
 /**
  * Implementation de l'authentification. Toute la logique sensible
@@ -31,26 +40,40 @@ import java.util.Base64;
 @Service
 public class AuthServiceImpl implements AuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
+
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final PasswordResetAttemptRecorder passwordResetAttemptRecorder;
     private final JwtService jwtService;
     private final TokenBlacklistService blacklistService;
+    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final long refreshTokenExpirationDays;
+    private final long resetCodeValiditeSecondes;
     private final SecureRandom random = new SecureRandom();
 
     public AuthServiceImpl(UserRepository userRepository,
                             RefreshTokenRepository refreshTokenRepository,
+                            PasswordResetTokenRepository passwordResetTokenRepository,
+                            PasswordResetAttemptRecorder passwordResetAttemptRecorder,
                             JwtService jwtService,
                             TokenBlacklistService blacklistService,
+                            EmailService emailService,
                             PasswordEncoder passwordEncoder,
-                            JwtProperties jwtProperties) {
+                            JwtProperties jwtProperties,
+                            MailProperties mailProperties) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.passwordResetAttemptRecorder = passwordResetAttemptRecorder;
         this.jwtService = jwtService;
         this.blacklistService = blacklistService;
+        this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenExpirationDays = jwtProperties.refreshTokenExpirationDays();
+        this.resetCodeValiditeSecondes = mailProperties.resetPassword().codeValiditeSecondes();
     }
 
     @Override
@@ -148,6 +171,82 @@ public class AuthServiceImpl implements AuthService {
                         refreshTokenRepository.save(rt);
                     });
         }
+    }
+
+    @Override
+    @Transactional
+    public void demanderReinitialisationMotDePasse(ForgotPasswordRequestDto dto) {
+        Optional<User> userOpt = userRepository.findByCin(dto.cin());
+        if (userOpt.isEmpty()) {
+            // Ne jamais reveler si le CIN existe (evite l'enumeration de comptes) -
+            // le controller renvoie toujours la meme reponse generique.
+            log.debug("Demande de reinitialisation pour un CIN inconnu");
+            return;
+        }
+        User user = userOpt.get();
+
+        // Un seul code actif a la fois : toute demande precedente est invalidee.
+        passwordResetTokenRepository.invaliderTousLesCodesActifsDe(user.getId());
+
+        String codeBrut = genererCodeReinitialisation();
+        PasswordResetToken token = PasswordResetToken.builder()
+                .user(user)
+                .tokenHash(hacher(codeBrut))
+                .expiresAt(Instant.now().plusSeconds(resetCodeValiditeSecondes))
+                .used(false)
+                .attemptsFailed(0)
+                .build();
+        passwordResetTokenRepository.save(token);
+
+        try {
+            // Le code est deja persiste a ce stade : un SMTP en panne ne doit
+            // ni faire echouer cette requete, ni casser l'invariant anti-
+            // enumeration (reponse 204 identique, CIN connu ou non - voir
+            // AuthController.forgotPassword).
+            emailService.envoyerCodeReinitialisation(user, codeBrut);
+        } catch (Exception e) {
+            log.warn("Echec de l'envoi du code de reinitialisation pour l'utilisateur {}", user.getId(), e);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void reinitialiserMotDePasse(ResetPasswordRequestDto dto) {
+        User user = userRepository.findByCin(dto.cin())
+                .orElseThrow(() -> new AuthenticationFailedException("Code invalide ou expire"));
+
+        PasswordResetToken token = passwordResetTokenRepository
+                .findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId())
+                .orElseThrow(() -> new AuthenticationFailedException("Code invalide ou expire"));
+
+        if (!token.estValide()) {
+            throw new AuthenticationFailedException("Code invalide ou expire");
+        }
+
+        if (!hacher(dto.code()).equals(token.getTokenHash())) {
+            // REQUIRES_NEW (voir PasswordResetAttemptRecorder) : sans ca, le
+            // rollback automatique declenche par l'exception ci-dessous
+            // annulerait AUSSI cette incrementation, rendant la limite de
+            // tentatives inoperante.
+            passwordResetAttemptRecorder.enregistrerTentativeEchouee(token.getId());
+            throw new AuthenticationFailedException("Code invalide ou expire");
+        }
+
+        token.setUsed(true);
+        passwordResetTokenRepository.save(token);
+
+        user.setPasswordHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
+        userRepository.save(user);
+
+        // Le mot de passe a change : toutes les sessions existantes doivent
+        // etre invalidees, sinon un acces deja compromis resterait valide.
+        refreshTokenRepository.revoquerTousLesTokensDe(user.getId());
+    }
+
+    /** Genere un code numerique a 8 chiffres (zero-padded), cryptographiquement aleatoire. */
+    private String genererCodeReinitialisation() {
+        int valeur = random.nextInt(100_000_000);
+        return String.format("%08d", valeur);
     }
 
     /** Genere un refresh token opaque aleatoire et persiste uniquement son hash (jamais le token en clair). */

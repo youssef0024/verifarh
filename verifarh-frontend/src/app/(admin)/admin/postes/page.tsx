@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { AppShell } from "@/components/layout/AppShell";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 /** Reservee au role ADMIN - la vraie protection est cote serveur (@PreAuthorize),
  *  cette page suppose un acces deja legitime. */
 export default function AdminPostesPage() {
+  useRequireAuth();
   const [postes, setPostes] = useState<Poste[]>([]);
   const [form, setForm] = useState({ titre: "", niveauRequis: "BAC+5", specialites: "informatique" });
   const [creation, setCreation] = useState(false);

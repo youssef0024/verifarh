@@ -37,10 +37,9 @@ COPY evaluators/ ./evaluators/
 COPY decision/   ./decision/
 COPY ocr/        ./ocr/
 COPY pipeline/   ./pipeline/
-COPY fixtures/   ./fixtures/
 COPY chat/       ./chat/
 COPY api/        ./api/
-COPY main.py generer.py ./
+COPY main.py ./
 
 # ── Répertoire des documents (monté depuis le volume partagé) ───────────────
 RUN mkdir -p /data/documents

@@ -14,6 +14,10 @@ interface Props {
   type: TypeDocument;
   document?: Document;
   onUpload: (fichier: File) => Promise<void>;
+  /** Surcharge le libelle affiche (ex: "CIN" au lieu de "CIN recto" pour le champ fusionne). */
+  label?: string;
+  /** Surcharge le type de fichier accepte (ex: "application/pdf" seul pour la CIN). */
+  accept?: string;
 }
 
 /**
@@ -21,7 +25,7 @@ interface Props {
  * chargement local - pas besoin de faire remonter cet etat au parent,
  * chaque slot est independant (Single Responsibility).
  */
-export function DocumentUploadSlot({ type, document, onUpload }: Props) {
+export function DocumentUploadSlot({ type, document, onUpload, label, accept = "image/*,application/pdf" }: Props) {
   const [enCours, setEnCours] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -44,8 +48,8 @@ export function DocumentUploadSlot({ type, document, onUpload }: Props) {
       onClick={() => !depose && !enCours && inputRef.current?.click()}
       style={{ cursor: depose ? "default" : "pointer" }}
     >
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={gererSelection} />
-      <p className="text-sm text-white">{LABELS[type]}</p>
+      <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={gererSelection} />
+      <p className="text-sm text-white">{label ?? LABELS[type]}</p>
       <p className="mt-1 text-xs text-[#5dcaa5]">
         {enCours ? "Envoi en cours..." : depose ? "Depose" : "En attente"}
       </p>

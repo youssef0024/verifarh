@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const { login } = useAuth();
   const [cin, setCin] = useState("");
   const [password, setPassword] = useState("");
@@ -21,9 +23,11 @@ export default function LoginPage() {
     setChargement(true);
     try {
       const utilisateur = await login(cin, password);
-      // AGENT_RH et ADMIN atterrissent sur le back-office (gestion des
-      // candidatures) - seul un CANDIDAT voit le tableau de bord candidat.
-      router.push(utilisateur.role === "CANDIDAT" ? "/dashboard" : "/back-office");
+      // Si l'utilisateur a ete redirige ici par useRequireAuth (page protegee
+      // visitee sans session), on le renvoie exactement ou il voulait aller.
+      // Sinon, atterrissage par defaut selon le role : AGENT_RH et ADMIN sur
+      // le back-office, CANDIDAT sur son tableau de bord.
+      router.push(redirect || (utilisateur.role === "CANDIDAT" ? "/dashboard" : "/back-office"));
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "Connexion impossible");
     } finally {
@@ -45,6 +49,9 @@ export default function LoginPage() {
         <form onSubmit={gererSoumission}>
           <Input label="Numero de CIN" value={cin} onChange={(e) => setCin(e.target.value)} placeholder="BK449213" required />
           <Input label="Mot de passe" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <p className="mb-3 text-right text-xs">
+            <Link href="/forgot-password" className="text-[#a9b8cc] hover:text-[#f2a623]">Mot de passe oublie ?</Link>
+          </p>
 
           {erreur && <p className="mb-3 text-xs text-[#f09595]">{erreur}</p>}
 
@@ -58,5 +65,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

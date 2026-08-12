@@ -28,6 +28,10 @@ export interface ApiClient {
   logout(): Promise<void>;
   /** Tente de restaurer la session via le refresh token en cookie (rechargement de page). Null si aucune session valide. */
   restaurerSession(): Promise<LoginResponse | null>;
+  /** Declenche l'envoi du code de reinitialisation par email (reponse identique que le CIN existe ou non). */
+  demanderReinitialisation(cin: string): Promise<void>;
+  /** Verifie le code recu par email et remplace le mot de passe. */
+  reinitialiserMotDePasse(cin: string, code: string, nouveauMotDePasse: string): Promise<void>;
 
   // --- Postes (front office) ---
   listerPostesOuverts(): Promise<Poste[]>;

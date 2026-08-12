@@ -8,10 +8,12 @@ import ma.verifarh.config.DocumentsProperties;
 import ma.verifarh.config.FastApiProperties;
 import ma.verifarh.entity.Candidature;
 import ma.verifarh.entity.Document;
+import ma.verifarh.event.CandidatureDecisionEvent;
 import ma.verifarh.exception.ExternalServiceException;
 import ma.verifarh.repository.CandidatureRepository;
 import ma.verifarh.repository.DocumentRepository;
 import ma.verifarh.service.FastApiClient;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -60,13 +62,15 @@ public class FastApiClientImpl implements FastApiClient {
     private final DocumentRepository documentRepository;
     private final ObjectMapper objectMapper;
     private final CandidatureFailureRecorder candidatureFailureRecorder;
+    private final ApplicationEventPublisher eventPublisher;
 
     public FastApiClientImpl(FastApiProperties fastApiProperties,
                               DocumentsProperties documentsProperties,
                               CandidatureRepository candidatureRepository,
                               DocumentRepository documentRepository,
                               ObjectMapper objectMapper,
-                              CandidatureFailureRecorder candidatureFailureRecorder) {
+                              CandidatureFailureRecorder candidatureFailureRecorder,
+                              ApplicationEventPublisher eventPublisher) {
         // HTTP/1.1 force : le client HTTP du JDK tente par defaut un upgrade
         // h2c (HTTP/2 en clair) via les en-tetes "Connection: Upgrade" /
         // "Upgrade: h2c" sur chaque requete. Uvicorn (serveur du microservice
@@ -83,10 +87,14 @@ public class FastApiClientImpl implements FastApiClient {
         this.documentRepository = documentRepository;
         this.objectMapper = objectMapper;
         this.candidatureFailureRecorder = candidatureFailureRecorder;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
-    @Async // Execute sur un thread separe - ne bloque JAMAIS la reponse HTTP au candidat.
+    // Pool dedie "traitementExecutor" (voir AsyncConfig) - jamais partage avec
+    // emailExecutor, pour qu'un SMTP lent ne puisse jamais retarder le
+    // traitement des candidatures (et inversement).
+    @Async("traitementExecutor")
     @Retryable(retryFor = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 2000, multiplier = 2))
     @Transactional
     public void lancerTraitement(String candidatureId) {
@@ -138,6 +146,19 @@ public class FastApiClientImpl implements FastApiClient {
             candidature.setDureeSec((System.currentTimeMillis() - debut) / 1000.0);
             candidature.setTraiteAt(Instant.now());
             candidatureRepository.save(candidature);
+
+            // Publie ICI (encore dans la transaction), mais le listener ne
+            // s'execute qu'APRES son commit (@TransactionalEventListener,
+            // AFTER_COMMIT) et sur un pool de threads separe (emailExecutor) -
+            // voir CandidatureNotificationListener. L'envoi de l'email ne
+            // peut donc jamais retarder ni faire echouer ce traitement.
+            eventPublisher.publishEvent(new CandidatureDecisionEvent(
+                    candidature.getId(),
+                    candidature.getUser().getEmail(),
+                    candidature.getUser().getPrenom(),
+                    candidature.getPoste().getTitre(),
+                    candidature.getStatut().name(),
+                    candidature.getJustification()));
 
         } catch (Exception e) {
             // Transaction separee (REQUIRES_NEW) : la methode rethrow juste

@@ -7,8 +7,10 @@ import type { ChatMessage } from "@/lib/types";
 import { ChatBubble } from "@/components/features/ChatBubble";
 import { Button } from "@/components/ui/Button";
 import { AppShell } from "@/components/layout/AppShell";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 export default function ChatPage() {
+  useRequireAuth();
   const { id } = useParams<{ id: string }>();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState("");

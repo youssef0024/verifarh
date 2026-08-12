@@ -4,9 +4,11 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import ma.verifarh.dto.ForgotPasswordRequestDto;
 import ma.verifarh.dto.LoginRequestDto;
 import ma.verifarh.dto.LoginResponseDto;
 import ma.verifarh.dto.RegisterRequestDto;
+import ma.verifarh.dto.ResetPasswordRequestDto;
 import ma.verifarh.service.AuthService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -64,6 +66,20 @@ public class AuthController {
         String accessToken = (authHeader != null && authHeader.startsWith("Bearer ")) ? authHeader.substring(7) : null;
         authService.deconnexion(accessToken, lireCookieRefresh(request));
         supprimerCookieRefresh(response);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto dto) {
+        // Reponse volontairement identique que le CIN existe ou non - voir
+        // AuthServiceImpl.demanderReinitialisationMotDePasse (anti-enumeration).
+        authService.demanderReinitialisationMotDePasse(dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequestDto dto) {
+        authService.reinitialiserMotDePasse(dto);
         return ResponseEntity.noContent().build();
     }
 
